@@ -1,0 +1,86 @@
+{
+  "name": "auris",
+  "version": "1.0.0",
+  "description": "A modern, minimal music discovery and download app",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win",
+    "release": "electron-builder --win -p always"
+  },
+  "author": {
+    "name": "Amirmasoud",
+    "email": "amirmasoudabedi1387@gmail.com"
+  },
+  "license": "MIT",
+  "type": "commonjs",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AmirmasoudAbedi/auris.git"
+  },
+  "dependencies": {
+    "better-sqlite3": "^13.0.3",
+    "dotenv": "^17.4.2",
+    "node-fetch": "^2.7.0",
+    "socks-proxy-agent": "^10.1.0",
+    "yt-dlp-wrap": "^2.3.12"
+  },
+  "devDependencies": {
+    "electron": "^43.3.0",
+    "electron-builder": "^26.15.3"
+  },
+  "build": {
+    "npmRebuild": false,
+    "appId": "com.auris.music",
+    "productName": "Auris",
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "AmirmasoudAbedi",
+        "repo": "auris",
+        "releaseType": "release"
+      }
+    ],
+    "directories": {
+      "output": "release",
+      "buildResources": "build"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "renderer/**/*",
+      "**/*.json",
+      "!**/*.map",
+      "!**/node_modules/*/{CHANGELOG.md,README.md,README,readme.md,readme}",
+      "!**/node_modules/*/{test,__tests__,tests,powered-test,example,examples}",
+      "!**/node_modules/.cache",
+      "!cookies.txt",
+      "!resources/**",
+      "!release/**",
+      "!dist/**",
+      "!test.*",
+      "package.json"
+    ],
+    "extraResources": [
+      {
+        "from": ".env",
+        "to": ".env"
+      }
+    ],
+    "asarUnpack": [
+      "**/*.node",
+      "**/better-sqlite3/**"
+    ],
+    "win": {
+      "target": ["nsis", "portable"],
+      "icon": "build/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Auris"
+    }
+  }
+}
