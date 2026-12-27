@@ -3,10 +3,14 @@
   "version": "1.0.0",
   "description": "A modern, minimal music discovery and download app",
   "main": "main.js",
+  "desktopName": "com.auris.music.desktop",
   "scripts": {
     "start": "electron .",
     "dist": "electron-builder --win",
-    "release": "electron-builder --win -p always"
+    "release": "electron-builder --win -p always",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux"
   },
   "author": {
     "name": "Amirmasoud",
@@ -72,8 +76,11 @@
       "**/better-sqlite3/**"
     ],
     "win": {
-      "target": ["nsis", "portable"],
-      "icon": "build/icon.ico"
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "icon": "build/icon.png"
     },
     "nsis": {
       "oneClick": false,
@@ -81,6 +88,25 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "shortcutName": "Auris"
+    },
+    "mac": {
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "category": "public.app-category.music",
+      "icon": "build/icon.png",
+      "identity": null
+    },
+    "linux": {
+      "target": [
+        "AppImage",
+        "deb"
+      ],
+      "category": "AudioVideo;Audio;Player;",
+      "icon": "build/icon.png",
+      "synopsis": "A modern, minimal music discovery and download app",
+      "syncDesktopName": true
     }
   }
 }
