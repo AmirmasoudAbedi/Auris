@@ -49,10 +49,10 @@ jobs:
 
     steps:
       - name: Check out the repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -95,7 +95,7 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: "false"
 
       - name: Upload the installers
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.artifact }}
           if-no-files-found: error
@@ -112,7 +112,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Download all the installers
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           path: dist
           merge-multiple: true
@@ -138,7 +138,7 @@ jobs:
             | --- | --- |
             | **Windows** | `Auris Setup … .exe` to install, or the plain `.exe` for a portable copy |
             | **macOS (Apple Silicon)** | the `arm64` `.dmg` |
-            | **macOS (Intel)** | the `x64` `.dmg` |
+            | **macOS (Intel)** | the `.dmg` without `arm64` in its name |
             | **Linux** | the `.AppImage` (make it executable and run), or the `.deb` for Debian/Ubuntu — `x64` for most PCs, `arm64` for ARM machines |
 
             ## 📝 Good to know
