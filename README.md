@@ -33,7 +33,13 @@ no account, no clutter, just you and the songs.
 - **Make it yours** — pick your name, an accent color, and up to three
   favorite genres on first launch. Light or dark theme whenever.
 
-## 🚀 Run it
+## ⬇️ Download
+
+Grab the latest build for Windows, macOS, or Linux from the
+[Releases page](https://github.com/AmirmasoudAbedi/Auris/releases) —
+installer, portable, `.dmg`, `.AppImage`, and `.deb` are all there.
+
+## 🚀 Run it from source
 
 You'll need [Node.js](https://nodejs.org) — and
 [ffmpeg](https://ffmpeg.org) on your PATH is recommended for the best
@@ -46,14 +52,20 @@ npm install
 npm start
 ```
 
-### Build the Windows app
+### Build the app
 
 ```bash
-npm run dist
+npm run dist:win     # NSIS installer + portable .exe
+npm run dist:mac     # .dmg + .zip (arm64 & Intel)
+npm run dist:linux   # .AppImage + .deb
 ```
 
-This produces an NSIS installer and a portable build in `release/`
-via electron-builder.
+Builds land in `release/` via electron-builder. Releases are built
+automatically by GitHub Actions — push a tag like `v1.0.0` and the
+workflow in `.github/workflows/release.yml` builds every platform and
+publishes the release. (It also generates `build/icon.png` from
+`icon.svg`; for a local build, drop a 1024×1024 `build/icon.png` in
+first.)
 
 ## 🛠 Under the hood
 
