@@ -1,0 +1,150 @@
+name: Release
+
+# Push a tag like v1.0.0, or run this workflow manually from the Actions tab.
+# It builds Auris for Windows, macOS, and Linux and publishes a GitHub Release
+# with all the installers attached.
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag (must match the version in package.json)"
+        required: true
+        default: "v1.0.0"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Build (${{ matrix.name }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows x64
+            os: windows-latest
+            args: --win --x64
+            artifact: auris-windows-x64
+          - name: macOS arm64 + Intel
+            os: macos-latest
+            args: --mac --arm64 --x64
+            artifact: auris-macos
+          - name: Linux x64
+            os: ubuntu-latest
+            args: --linux --x64
+            artifact: auris-linux-x64
+          - name: Linux arm64
+            os: ubuntu-24.04-arm
+            args: --linux --arm64
+            artifact: auris-linux-arm64
+
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Check the tag matches package.json
+        shell: bash
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          VERSION="$(node -p "require('./package.json').version")"
+          if [ "v$VERSION" != "$TAG" ]; then
+            echo "::error::Tag $TAG does not match package.json version v$VERSION. Bump the version first."
+            exit 1
+          fi
+          echo "Releasing Auris $TAG"
+
+      # The repo only carries icon.svg; electron-builder wants a big PNG
+      # (it converts it to .ico / .icns itself). sharp is installed outside
+      # the project so it never ends up bundled inside the app.
+      - name: Generate the app icon from icon.svg
+        shell: bash
+        run: |
+          npm install --prefix "$RUNNER_TEMP/sharp-tool" --no-audit --no-fund sharp
+          mkdir -p build
+          node -e "const path = require('path'); const sharp = require(path.join(process.env.RUNNER_TEMP, 'sharp-tool', 'node_modules', 'sharp')); sharp('icon.svg', { density: 300 }).resize(1024, 1024).png().toFile('build/icon.png')"
+
+      - name: Install dependencies
+        run: npm ci
+
+      # electron-builder copies .env into the package (see extraResources).
+      # CI has no secrets to ship, so give it an empty one.
+      - name: Create an empty .env for packaging
+        shell: bash
+        run: touch .env
+
+      - name: Build the app
+        run: npx electron-builder ${{ matrix.args }} --publish never
+        env:
+          # Unsigned builds: no Apple/Windows certificates in CI.
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+
+      - name: Upload the installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          if-no-files-found: error
+          path: |
+            release/*.exe
+            release/*.dmg
+            release/*.zip
+            release/*.AppImage
+            release/*.deb
+
+  release:
+    name: Publish the GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download all the installers
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Show what will be released
+        run: ls -lah dist
+
+      - name: Create the release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          name: Auris ${{ inputs.tag || github.ref_name }} 🎧
+          fail_on_unmatched_files: true
+          files: dist/*
+          body: |
+            🎧 **Auris ${{ inputs.tag || github.ref_name }}** — your personal music universe, now for every desktop.
+
+            A small, minimal app for discovering, playing, and downloading music: search (even by lyrics you half-remember), synced lyrics & karaoke, playlists, liked songs, followed artists, downloads, and listening stats. No account, no clutter.
+
+            ## ⬇️ Which file do I grab?
+
+            | Platform | File |
+            | --- | --- |
+            | **Windows** | `Auris Setup … .exe` to install, or the plain `.exe` for a portable copy |
+            | **macOS (Apple Silicon)** | the `arm64` `.dmg` |
+            | **macOS (Intel)** | the `x64` `.dmg` |
+            | **Linux** | the `.AppImage` (make it executable and run), or the `.deb` for Debian/Ubuntu — `x64` for most PCs, `arm64` for ARM machines |
+
+            ## 📝 Good to know
+
+            - These builds are **unsigned** (it's a personal project), so Windows SmartScreen may say "Windows protected your PC" — choose *More info → Run anyway*. On macOS, right-click the app and choose *Open* the first time.
+            - `yt-dlp` is downloaded automatically on first launch. Having [ffmpeg](https://ffmpeg.org) installed is recommended for the best download compatibility.
+            - Your library, playlists, and stats live locally on your machine.
+
+            made with ☕ and headphones on
